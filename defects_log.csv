@@ -1,0 +1,9 @@
+type,feature,count
+пропуск,vibration,3334
+пропуск,motor_current,216
+пропуск,bearing_temp,216
+пропуск,flow,216
+пропуск,pressure,5027
+заглушка 1000,pressure,1001
+выброс,vibration,360
+дубликат,вся строка,219

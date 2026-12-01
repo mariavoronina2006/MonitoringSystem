@@ -1,0 +1,6 @@
+sensor.csv
+train.csv
+exploit.csv
+*.docx
+__pycache__/
+.venv/
