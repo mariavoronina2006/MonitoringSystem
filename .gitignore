@@ -1,6 +1,8 @@
 sensor.csv
 train.csv
 exploit.csv
+model.pkl
+reference.csv
 *.docx
 __pycache__/
 .venv/

@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as plt
 
 pd.set_option('display.max_columns', None)
 
@@ -8,33 +7,54 @@ features = ['vibration', 'motor_current', 'bearing_temp', 'flow', 'pressure']
 train_end = '2025-06-30'
 vibration_limit = 7.0
 
-print('\n--- ЗАГРУЗКА ДАННЫХ ---\n')
+def clean(df):
+    df = df.copy()
 
-df_raw = pd.read_csv('pump_data.csv', parse_dates=['date'])
-print(df_raw.head())
-print('Размер:', df_raw.shape)
+    df = df.drop_duplicates(['pump_id', 'date'])
+    df = df[df['status'] == 'work']
 
-print('\n--- ПРОВЕРКА КАЧЕСТВА ---\n')
+    df['pressure'] = df['pressure'].replace(1000, np.nan)
+    df.loc[df['vibration'] > vibration_limit, 'vibration'] = np.nan
 
-print('Количество пропусков:\n', df_raw.isna().sum())
-print('Количество дубликатов:', df_raw.duplicated(['pump_id', 'date']).sum())
-print('Заглушек 1000 в pressure:', (df_raw['pressure'] == 1000).sum())
-print('Вибрация выше 7 мм/с:', (df_raw['vibration'] > vibration_limit).sum())
-print('Строк простоя (stop):', (df_raw['status'] == 'stop').sum())
+    df = df.sort_values(['pump_id', 'date'])
+    df[features] = df.groupby('pump_id')[features].ffill()
+    df[features] = df.groupby('model')[features].transform(lambda x: x.fillna(x.median()))
+    return df
 
-print('\n--- ОЧИСТКА ---\n')
+def main():
+    print('\n--- ЗАГРУЗКА ДАННЫХ ---\n')
+    df_raw = pd.read_csv('pump_data.csv', parse_dates = ['date'])
+    print(df_raw.head())
+    print('Размер:', df_raw.shape)
 
-df = df_raw.copy()
+    print('\n--- ПРОВЕРКА КАЧЕСТВА ---\n')
 
-df = df.drop_duplicates(['pump_id', 'date'])
-df = df[df['status'] == 'work']
+    print('Количество пропусков:\n', df_raw.isna().sum())
+    print('Количество дубликатов:', df_raw.duplicated(['pump_id', 'date']).sum())
+    print('Заглушек 1000 в pressure:', (df_raw['pressure'] == 1000).sum())
+    print('Вибрация выше 7 мм/с:', (df_raw['vibration'] > vibration_limit).sum())
+    print('Строк простоя (stop):', (df_raw['status'] == 'stop').sum())
 
-df['pressure'] = df['pressure'].replace(1000, np.nan)
-df.loc[df['vibration'] > vibration_limit, 'vibration'] = np.nan
+    print('\n--- ОЧИСТКА ---\n')
 
-df = df.sort_values(['pump_id', 'date'])
-df[features] = df.groupby('pump_id')[features].ffill()
-df[features] = df.groupby('model')[features].transform(lambda x: x.fillna(x.median()))
+    df = clean(df_raw)
+    print('Размер после очистки:', df.shape)
+    print('Пропуски после очистки:\n', df[features].isna().sum())
 
-print('Размер после очистки:', df.shape)
-print('Пропуски после очистки:\n', df[features].isna().sum())
+    print('\n--- РАЗДЕЛЕНИЕ НА ОБУЧЕНИЕ И ЭКСПЛУАТАЦИЮ ---\n')
+
+    train = df[df['date'] <= train_end]
+    exploit = df[df['date'] > train_end]
+    print('Обучение:', len(train), 'строк,', train['date'].min().date(), '-', train['date'].max().date())
+    print('Эксплуатация:', len(exploit), 'строк,', exploit['date'].min().date(), '-', exploit['date'].max().date())
+    print('Доля отказов в обучении:', round(train['failure_7d'].mean() * 100, 2), '%')
+
+    print('\n--- СОХРАНЕНИЕ ---\n')
+
+    train.to_csv('train.csv', index=False)
+    exploit.to_csv('exploit.csv', index=False)
+    print('Сохранено: train.csv, exploit.csv')
+
+
+if __name__ == '__main__':
+    main()
