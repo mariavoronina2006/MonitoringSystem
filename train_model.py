@@ -5,7 +5,9 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import precision_score, recall_score, f1_score, average_precision_score, roc_auc_score
 
 features = ['vibration', 'motor_current', 'bearing_temp', 'flow', 'pressure',
-            'age_years', 'ambient_temp', 'hours_since_maint']
+            'age_years', 'ambient_temp', 'hours_since_maint',
+            'vibration_r7', 'motor_current_r7', 'bearing_temp_r7', 'flow_r7', 'pressure_r7',
+            'vib_r7_rel', 'vib_trend']
 val_start = '2025-06-01'
 
 def make_X(df):
@@ -19,8 +21,8 @@ def print_metrics(y_true, proba, threshold):
     print('Точность presicion: ', round(precision_score(y_true, pred), 3))
     print('Полнота recall: ', round(recall_score(y_true, pred), 3))
     print('F1: ', round(f1_score(y_true, pred), 3))
-    print('PR-AUC: ', round(average_precision_score(y_true, pred), 3))
-    print('ROC-AUC: ', round(roc_auc_score(y_true, pred), 3))
+    print('PR-AUC: ', round(average_precision_score(y_true, proba), 3))
+    print('ROC-AUC: ', round(roc_auc_score(y_true, proba), 3))
 
 def main():
     print('\n--- ЗАГРУЗКА ДАННЫХ ---\n')

@@ -21,6 +21,15 @@ def clean(df):
     df[features] = df.groupby('model')[features].transform(lambda x: x.fillna(x.median()))
     return df
 
+def add_features(df):
+    df = df.copy().sort_values(['pump_id', 'date'])
+    g = df.groupby('pump_id')
+    for f in features:
+        df[f + '_r7'] = g[f].transform(lambda x: x.rolling(7, min_periods=1).mean())
+    df['vib_r7_rel'] = df['vibration_r7'] / df.groupby('model')['vibration'].transform('median')
+    df['vib_trend'] = df['vibration_r7'] - g['vibration'].transform(lambda x: x.rolling(30, min_periods=1).mean())
+    return df
+
 def main():
     print('\n--- ЗАГРУЗКА ДАННЫХ ---\n')
     df_raw = pd.read_csv('pump_data.csv', parse_dates = ['date'])
@@ -40,6 +49,9 @@ def main():
     df = clean(df_raw)
     print('Размер после очистки:', df.shape)
     print('Пропуски после очистки:\n', df[features].isna().sum())
+
+    df = clean(df_raw)
+    df = add_features(df)
 
     print('\n--- РАЗДЕЛЕНИЕ НА ОБУЧЕНИЕ И ЭКСПЛУАТАЦИЮ ---\n')
 
